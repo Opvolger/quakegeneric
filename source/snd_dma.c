@@ -919,6 +919,11 @@ void S_Play(void)
 	i = 1;
 	while (i<Cmd_Argc())
 	{
+		if (Q_strlen(Cmd_Argv(i)) + 5 > MAX_QPATH)
+		{
+			Con_Printf ("sound name too long\n");
+			return;
+		}
 		if (!Q_strrchr(Cmd_Argv(i), '.'))
 		{
 			Q_strcpy(name, Cmd_Argv(i));
@@ -943,6 +948,11 @@ void S_PlayVol(void)
 	i = 1;
 	while (i<Cmd_Argc())
 	{
+		if (Q_strlen(Cmd_Argv(i)) + 5 > MAX_QPATH)
+		{
+			Con_Printf ("sound name too long\n");
+			return;
+		}
 		if (!Q_strrchr(Cmd_Argv(i), '.'))
 		{
 			Q_strcpy(name, Cmd_Argv(i));

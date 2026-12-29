@@ -131,6 +131,20 @@ sfxcache_t *S_LoadSound (sfx_t *s)
 		return NULL;
 	}
 
+// the file may be damaged: stay inside it, and keep the sizes below within an int
+	if ((info.width == 1 || info.width == 2) && info.dataofs > 0 && info.dataofs <= com_filesize
+		&& info.samples > (com_filesize - info.dataofs) / info.width)
+		info.samples = (com_filesize - info.dataofs) / info.width;
+	if ((info.width != 1 && info.width != 2) || info.rate <= 0 || info.rate > 192000 || info.dataofs <= 0
+		|| info.dataofs > com_filesize || info.samples <= 0 || info.samples >= 1<<23
+		|| (double)info.samples * shm->speed / info.rate * info.width > 16*1024*1024)
+	{
+		Con_Printf ("%s is not a good sound file\n", s->name);
+		return NULL;
+	}
+	if (info.loopstart < 0 || info.loopstart >= info.samples)
+		info.loopstart = -1;
+
 	stepscale = (float)info.rate / shm->speed;	
 	len = info.samples / stepscale;
 
@@ -195,7 +209,7 @@ void FindNextChunk(char *name)
 	{
 		data_p=last_chunk;
 
-		if (data_p >= iff_end)
+		if (iff_end - data_p < 8)
 		{	// didn't find the chunk
 			data_p = NULL;
 			return;
@@ -211,7 +225,10 @@ void FindNextChunk(char *name)
 //		if (iff_chunk_len > 1024*1024)
 //			Sys_Error ("FindNextChunk: %i length is past the 1 meg sanity limit", iff_chunk_len);
 		data_p -= 8;
-		last_chunk = data_p + 8 + ( (iff_chunk_len + 1) & ~1 );
+		if (iff_chunk_len >= iff_end - data_p - 8)
+			last_chunk = iff_end;
+		else
+			last_chunk = data_p + 8 + ( (iff_chunk_len + 1) & ~1 );
 		if (!Q_strncmp(data_p, name, 4))
 			return;
 	}
@@ -262,7 +279,7 @@ wavinfo_t GetWavinfo (char *name, byte *wav, int wavlength)
 
 // find "RIFF" chunk
 	FindChunk("RIFF");
-	if (!(data_p && !Q_strncmp(data_p+8, "WAVE", 4)))
+	if (!(data_p && iff_end - data_p >= 12 && !Q_strncmp(data_p+8, "WAVE", 4)))
 	{
 		Con_Printf("Missing RIFF/WAVE chunks\n");
 		return info;
@@ -273,7 +290,7 @@ wavinfo_t GetWavinfo (char *name, byte *wav, int wavlength)
 // DumpChunks ();
 
 	FindChunk("fmt ");
-	if (!data_p)
+	if (!data_p || iff_end - data_p < 24)
 	{
 		Con_Printf("Missing fmt chunk\n");
 		return info;
@@ -290,10 +307,15 @@ wavinfo_t GetWavinfo (char *name, byte *wav, int wavlength)
 	info.rate = GetLittleLong();
 	data_p += 4+2;
 	info.width = GetLittleShort() / 8;
+	if (info.width != 1 && info.width != 2)
+	{
+		Con_Printf("8 or 16 bits only\n");
+		return info;
+	}
 
 // get cue chunk
 	FindChunk("cue ");
-	if (data_p)
+	if (data_p && iff_end - data_p >= 36)
 	{
 		data_p += 32;
 		info.loopstart = GetLittleLong();
@@ -303,7 +325,7 @@ wavinfo_t GetWavinfo (char *name, byte *wav, int wavlength)
 		FindNextChunk ("LIST");
 		if (data_p)
 		{
-			if (!strncmp (data_p + 28, "mark", 4))
+			if (iff_end - data_p >= 32 && !strncmp (data_p + 28, "mark", 4))
 			{	// this is not a proper parse, but it works with cooledit...
 				data_p += 24;
 				i = GetLittleLong ();	// samples in loop
