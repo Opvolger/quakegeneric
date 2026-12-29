@@ -138,8 +138,8 @@ surfcache_t     *D_SCAlloc (int width, int size)
 	if ((size <= 0) || (size > 0x10000))
 		Sys_Error ("D_SCAlloc: bad cache size %d\n", size);
 	
-	size = (int)&((surfcache_t *)0)->data[size];
-	size = (size + 3) & ~3;
+	size = offsetof(surfcache_t, data) + size;
+	size = (size + sizeof(void *)-1) & ~(sizeof(void *)-1);
 	if (size > sc_size)
 		Sys_Error ("D_SCAlloc: %i > cache size",size);
 

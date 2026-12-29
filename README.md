@@ -10,6 +10,7 @@ currently it can only compile for 32-bit architechtures.
 
 - [`quakegeneric_null.c`](./source/quakegeneric_null.c) - null
 - [`quakegeneric_dos.c`](./source/quakegeneric_dos.c) - MS-DOS
+- [`quakegeneric_riscvdos.c`](./source/quakegeneric_riscvdos.c) - DOS for RISC-V ([dos-jh7110](https://github.com/Opvolger/dos-jh7110)), with sound; 64-bit
 - [`quakegeneric_sdl2.c`](./source/quakegeneric_sdl2.c) - SDL2
 - [`quakegeneric_w32.c`](./source/quakegeneric_w32.c) - Win32
 
