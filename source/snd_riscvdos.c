@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 static short	buffer[SAMPLES];
 static int		sent;			// pairs that went to the kernel, counted as paintedtime
+static int		played;			// pairs that were heard, in the same way
 
 qboolean SNDDMA_Init (void)
 {
@@ -40,16 +41,20 @@ qboolean SNDDMA_Init (void)
 	shm->submission_chunk = 1;
 	shm->soundalive = shm->gamealive = true;
 	shm->buffer = (unsigned char *)buffer;
-	sent = 0;
+	sent = played = 0;
 	return true;
 }
 
 // what is being played now, in samples, in the ring
 int SNDDMA_GetDMAPos (void)
 {
-	int		played = sent - bios_sound_queued ();
+	int		now = sent - bios_sound_queued ();
 
-	shm->samplepos = (played < 0 ? 0 : played) * 2 & (SAMPLES - 1);
+	// The kernel counts at 48000 Hz, so this can be one less than the last time. It must not go back:
+	// snd_dma.c would think that the whole ring was played, and skip 0.4 s of every sound
+	if (now > played)
+		played = now;
+	shm->samplepos = played * 2 & (SAMPLES - 1);
 	return shm->samplepos;
 }
 
@@ -57,7 +62,7 @@ int SNDDMA_GetDMAPos (void)
 void SNDDMA_Submit (void)
 {
 	if (sent > paintedtime)		// snd_dma.c started to count again
-		sent = paintedtime;
+		sent = played = paintedtime;
 	while (sent < paintedtime)
 	{
 		int		pos = sent & (SAMPLES/2 - 1);
