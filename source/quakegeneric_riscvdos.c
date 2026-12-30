@@ -3,7 +3,7 @@
 // quakegeneric for RISC-V DOS: keyboard and mouse through INT calls, and main(). The screen: vid_riscvdos.c
 //
 // Extra options: -width W -height H, -novsync (do not wait for the vertical blank), -nomlook (the mouse
-// walks, as in 1996), -mem MB (default 64),
+// walks, as in 1996), -mem MB (default 64, or less on a small board),
 // -timedemo NAME (play this demo as fast as possible, show the speed and stop)
 //
 #include "quakedef.h"
@@ -114,6 +114,8 @@ int main (int argc, char **argv)
 	i = COM_CheckParm ("-mem");
 	parms.memsize = (i && i < com_argc-1 ? Q_atoi (com_argv[i+1]) : 64) * 1024*1024;
 	parms.membase = malloc (parms.memsize);
+	while (!parms.membase && !i && parms.memsize > 16*1024*1024)
+		parms.membase = malloc (parms.memsize /= 2);
 	if (!parms.membase)
 		Sys_Error ("not enough memory");
 	Host_Init (&parms);
