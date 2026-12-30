@@ -1386,6 +1386,11 @@ static qsocket_t *_Datagram_Connect (char *host)
 		goto ErrorReturn;
 	}
 
+	// the server goes on from a new port, and a firewall or router lets that in only after we have
+	// sent something to it. The server ignores packets this short
+	for (reps = 0; reps < 3; reps++)
+		dfunc.Write (newsock, (byte *)"", 1, &sock->addr);
+
 	m_return_onerror = false;
 	return sock;
 
