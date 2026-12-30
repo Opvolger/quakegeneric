@@ -45,9 +45,9 @@ static const byte scan_to_key[128] =
 
 int QG_GetKey (int *down, int *key)
 {
-	static int	old_buttons;
+	static int	old_buttons, wheel, wheel_key;
 	unsigned	event;
-	int			i, changed;
+	int			i, changed, buttons;
 
 	while ((event = bios_key_event ()) != 0)
 	{
@@ -61,7 +61,24 @@ int QG_GetKey (int *down, int *key)
 		if (*key)
 			return 1;
 	}
-	changed = bios_mouse_buttons () ^ old_buttons;
+	if (wheel_key)		// a turn of the wheel is a key that goes down and up
+	{
+		*key = wheel_key;
+		*down = wheel_key = 0;
+		return 1;
+	}
+	wheel += bios_mouse_wheel (&buttons);
+	if (wheel)
+	{
+		wheel_key = wheel < 0 ? K_MWHEELUP : K_MWHEELDOWN;
+		if (!keybindings[wheel_key])	// default.cfg does not know the wheel
+			Key_SetBinding (wheel_key, wheel < 0 ? "impulse 12" : "impulse 10");
+		wheel += wheel < 0 ? 1 : -1;
+		*key = wheel_key;
+		*down = 1;
+		return 1;
+	}
+	changed = buttons ^ old_buttons;
 	for (i=0 ; i<3 ; i++)
 		if (changed & (1<<i))
 		{

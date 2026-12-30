@@ -51,12 +51,19 @@ static inline int bios_mouse_move(int *dx, int *dy)
 	*dy = (int16_t)r.dx;
 	return 0;
 }
-static inline int bios_mouse_buttons(void)
+// steps of the wheel since the last call, down is positive; the buttons in *buttons
+static inline int bios_mouse_wheel(int *buttons)
 {
-	struct dosregs r = { .ax = 3 };
+	static int		ready;
+	struct dosregs	r = { .ax = 0x11 };
 
+	if (!ready)
+		int_call(0x33, &r);
+	ready = 1;
+	r.ax = 3;
 	int_call(0x33, &r);
-	return r.bx & 7;
+	*buttons = r.bx & 7;
+	return (int8_t)(r.bx >> 8);
 }
 
 static inline uint64_t bios_microseconds(void) { return dos_int(0x1a, 0xf000, 0, 0, 0); }
