@@ -957,8 +957,8 @@ skipwhite:
 				com_token[len] = 0;
 				return data;
 			}
-			com_token[len] = c;
-			len++;
+			if (len < sizeof(com_token) - 1)
+				com_token[len++] = c;
 		}
 	}
 
@@ -974,9 +974,9 @@ skipwhite:
 // parse a regular word
 	do
 	{
-		com_token[len] = c;
+		if (len < sizeof(com_token) - 1)
+			com_token[len++] = c;
 		data++;
-		len++;
 		c = *data;
 	if (c=='{' || c=='}'|| c==')'|| c=='(' || c=='\'' || c==':')
 			break;

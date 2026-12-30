@@ -351,9 +351,9 @@ void Con_DebugLog(char *file, char *fmt, ...)
     FILE *fd;
     
     va_start(argptr, fmt);
-    vsprintf(data, fmt, argptr);
+    vsnprintf(data, sizeof(data), fmt, argptr);
     va_end(argptr);
-    fd = fopen(file, "wa");
+    fd = fopen(file, "a");
     fwrite(data, strlen(data), 1, fd);
     fclose(fd);
 }

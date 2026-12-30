@@ -164,8 +164,9 @@ void Cbuf_Execute (void)
 		}
 			
 				
-		memcpy (line, text, i);
-		line[i] = 0;
+		quotes = i < sizeof(line) ? i : sizeof(line) - 1;	// a longer line is cut off
+		memcpy (line, text, quotes);
+		line[quotes] = 0;
 		
 // delete the text from the command buffer and move remaining commands down
 // this is necessary because commands (exec, alias) can insert data at the
